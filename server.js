@@ -11,7 +11,7 @@ const httpServer = createServer(app);
 // Set up new socket IO server
 const io = new Server(httpServer, {
   cors: {
-    origin: "http://127.0.0.1:5500",
+    origin: "https://tic-tac-toe-frontend-production.up.railway.app",
   },
 });
 
