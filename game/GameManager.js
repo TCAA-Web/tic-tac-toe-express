@@ -22,16 +22,6 @@
     // Funktion der tilføjer et point til spilleren
     // Funktion der skifter mellem den aktive spiller
 
-
-
-
-
-
-
-
-
-
-
 export class GameManager {
   
   constructor(players) {
@@ -54,6 +44,10 @@ export class GameManager {
     this.currentTurn = 1;
     this.isGameRunning = true;
     this.board = this.newBoard();
+    this.players.forEach((player) => {
+      player.moves = 0;
+    });
+    this.currentPlayer = this.players[0];
   }
 
   checkWin(side = this.currentPlayer.side) {
@@ -82,18 +76,23 @@ export class GameManager {
     console.log("Current player: ", this.currentPlayer);
   }
 
+  // We need to check if currentplayer has the right ID here
   remove(pos, socket) {
     if (this.board[pos] === this.currentPlayer.side) {
-      if (socket.id === this.currentPlayer.socketID){
+      if (this.currentPlayer.socketID === socket.id ){
+
         this.board[pos] = "";
         this.currentPlayer.moves -= 1;
       }
     }
   }
 
+  // We need to check if currentplayer has the right ID here
   add(pos, socket) {
-    if (this.currentPlayer.moves <= 2) {
-      if (socket.id === this.currentPlayer.socketID){
+    if (this.currentPlayer.moves <= 2 && this.board[pos] === "") {
+      console.log("CurrentPlayer ID ", this.currentPlayer.socketID)
+      console.log("Socket ID", socket.id)
+      if (this.currentPlayer.socketID === socket.id){
 
         const placedSide = this.currentPlayer.side;
         
@@ -107,6 +106,7 @@ export class GameManager {
         } else {
           this.switchPlayers();
         }
+        
       }
     }
   }
