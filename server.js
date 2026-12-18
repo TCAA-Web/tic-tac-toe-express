@@ -4,6 +4,7 @@ import { Server } from "socket.io";
 import { GameManager } from "./game/GameManager.js";
 import { Player } from "./game/Player.js";
 
+
 // Create Express server
 const app = express();
 const httpServer = createServer(app);
@@ -11,7 +12,7 @@ const httpServer = createServer(app);
 // Set up new socket IO server
 const io = new Server(httpServer, {
   cors: {
-    origin: "http://127.0.0.1:5500"
+    origin: process.env.PROD_URL || "http://127.0.0.1:5500"
   },
 });
 
