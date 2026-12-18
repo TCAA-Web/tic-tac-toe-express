@@ -16,6 +16,14 @@ const io = new Server(httpServer, {
 });
 
 io.on("connection", (socket) => {
+  socket.on("create_room", ({ displayName } = {}) => {
+    const code = createRoomCode();
+    const roomKey = `room:${code}`;
+    const room = { code, players: [], game: null };
+    rooms.set(roomKey, room);
+    joinRoom(socket, room, displayName);
+  });
+
   socket.on("join_room", ({ roomName, displayName } = {}) => {
     const code = String(roomName || "").trim().toUpperCase();
     if (!code) {
@@ -24,30 +32,13 @@ io.on("connection", (socket) => {
     }
 
     const roomKey = `room:${code}`;
-    let room = rooms.get(roomKey);
+    const room = rooms.get(roomKey);
     if (!room) {
-      room = { code, players: [], game: null };
-      rooms.set(roomKey, room);
-    }
-
-    if (room.players.length >= 2) {
-      socket.emit("room_error", { message: "That room is full." });
+      socket.emit("room_error", { message: "No room found with that code." });
       return;
     }
 
-    const playerNumber = room.players.length + 1;
-    const side = playerNumber === 1 ? "X" : "O";
-    const player = new Player(`player_${playerNumber}`, side, socket.id);
-    player.displayName = String(displayName || `Player ${playerNumber}`).trim() || `Player ${playerNumber}`;
-    room.players.push(player);
-    socket.data.roomKey = roomKey;
-    socket.data.displayName = player.displayName;
-    socket.join(roomKey);
-
-    if (room.players.length === 2) room.game = new GameManager(room.players);
-
-    socket.emit("room_joined", { code, players: room.players });
-    emitRoomState(roomKey);
+    joinRoom(socket, room, displayName);
   });
 
   socket.on("leave_room", () => leaveRoom(socket));
@@ -84,9 +75,42 @@ io.on("connection", (socket) => {
   });
 
   socket.on("disconnect", () => leaveRoom(socket));
+
+  function joinRoom(socket, room, displayName) {
+    if (room.players.length >= 2) {
+      socket.emit("room_error", { message: "That room is full." });
+      return;
+    }
+
+    const roomKey = `room:${room.code}`;
+    const playerNumber = room.players.length + 1;
+    const side = playerNumber === 1 ? "X" : "O";
+    const player = new Player(`player_${playerNumber}`, side, socket.id);
+    player.displayName = String(displayName || `Player ${playerNumber}`).trim() || `Player ${playerNumber}`;
+    room.players.push(player);
+    socket.data.roomKey = roomKey;
+    socket.data.displayName = player.displayName;
+    socket.join(roomKey);
+
+    if (room.players.length === 2) room.game = new GameManager(room.players);
+
+    socket.emit("room_joined", { code: room.code, players: room.players });
+    emitRoomState(roomKey);
+  }
 });
 
 const rooms = new Map();
+
+function createRoomCode() {
+  const characters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code;
+  do {
+    code = Array.from({ length: 5 }, () =>
+      characters[Math.floor(Math.random() * characters.length)]
+    ).join("");
+  } while (rooms.has(`room:${code}`));
+  return code;
+}
 
 function gameState(game) {
   return {
